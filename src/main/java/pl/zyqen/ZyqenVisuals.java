@@ -21,6 +21,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
+import java.util.ArrayDeque;
 
 public class ZyqenVisuals implements ClientModInitializer {
     public static final String[] SOUNDS = {"Creamy keys", "Pop", "Bąbelek", "Drewno", "Klik", "XP", "Ametyst", "Strzała", "Dzwonek"};
@@ -28,6 +29,10 @@ public class ZyqenVisuals implements ClientModInitializer {
     public static Config config;
     private static LivingEntity target;
     private static long lastHit;
+    private static final ArrayDeque<Point> TRAIL = new ArrayDeque<>();
+    private static Object trailWorld;
+
+    private record Point(Vec3d pos, long time) {}
 
     @Override
     public void onInitializeClient() {
@@ -46,6 +51,7 @@ public class ZyqenVisuals implements ClientModInitializer {
             return ActionResult.PASS;
         });
         WorldRenderEvents.AFTER_ENTITIES.register(ZyqenVisuals::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(ZyqenVisuals::renderTrail);
     }
 
     public static void playSound() {
@@ -99,6 +105,52 @@ public class ZyqenVisuals implements ClientModInitializer {
                 quad(buffer, m, 0.045f * fade * config.size, 0.001f, rgb, (int) (230 * fade));
                 matrices.pop();
             }
+        }
+    }
+
+    private static void renderTrail(WorldRenderContext ctx) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (!config.trail || mc.player == null || mc.player.isInvisible() || mc.world != trailWorld) {
+            TRAIL.clear();
+            trailWorld = mc.world;
+            return;
+        }
+        long now = System.currentTimeMillis();
+        long life = (long) (config.trailTime * 1000);
+        Vec3d current = mc.player.getLerpedPos(mc.getRenderTickCounter().getTickProgress(false));
+        if (TRAIL.isEmpty() || TRAIL.peekLast().pos().squaredDistanceTo(current) > 0.01) {
+            // po teleporcie nie rysujemy kreski przez pol mapy
+            if (!TRAIL.isEmpty() && TRAIL.peekLast().pos().squaredDistanceTo(current) > 64) TRAIL.clear();
+            TRAIL.addLast(new Point(current, now));
+        }
+        while (!TRAIL.isEmpty() && now - TRAIL.peekFirst().time() > life) TRAIL.removeFirst();
+
+        Vec3d camera = ctx.worldState().cameraRenderState.pos;
+        Matrix4f m = ctx.matrices().peek().getPositionMatrix();
+        VertexConsumer b = ctx.consumers().getBuffer(RenderLayers.lightning());
+        int rgb = MathHelper.hsvToRgb(config.trailHue % 1.0f, config.trailSat, config.trailVal);
+        int r = rgb >> 16 & 0xFF, g = rgb >> 8 & 0xFF, bl = rgb & 0xFF;
+
+        Point previous = null;
+        for (Point p : TRAIL) {
+            if (previous != null) {
+                Vec3d p1 = previous.pos().subtract(camera), p2 = p.pos().subtract(camera);
+                int a1 = (int) (150 * Math.max(0f, 1f - (float) (now - previous.time()) / life));
+                int a2 = (int) (150 * Math.max(0f, 1f - (float) (now - p.time()) / life));
+                float x1 = (float) p1.x, y1 = (float) p1.y + 0.1f, z1 = (float) p1.z;
+                float x2 = (float) p2.x, y2 = (float) p2.y + 0.1f, z2 = (float) p2.z;
+                float h = config.trailHeight;
+                b.vertex(m, x1, y1, z1).color(r, g, bl, a1);
+                b.vertex(m, x2, y2, z2).color(r, g, bl, a2);
+                b.vertex(m, x2, y2 + h, z2).color(r, g, bl, a2);
+                b.vertex(m, x1, y1 + h, z1).color(r, g, bl, a1);
+                // druga strona, zeby bylo widac z obu
+                b.vertex(m, x1, y1 + h, z1).color(r, g, bl, a1);
+                b.vertex(m, x2, y2 + h, z2).color(r, g, bl, a2);
+                b.vertex(m, x2, y2, z2).color(r, g, bl, a2);
+                b.vertex(m, x1, y1, z1).color(r, g, bl, a1);
+            }
+            previous = p;
         }
     }
 

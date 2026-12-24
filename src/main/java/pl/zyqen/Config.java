@@ -12,6 +12,10 @@ public class Config {
     public int soundType = 0;
     public float size = 2.0f, length = 1.5f, duration = 8.0f;
 
+    public boolean trail = true, sky = false;
+    public float trailHue = 0.78f, trailSat = 0.9f, trailVal = 1.0f, trailTime = 1.2f, trailHeight = 1.0f;
+    public float skyHue = 0.76f, skySat = 0.7f, skyVal = 0.6f;
+
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("zyqen-visuals.json");
 
     public static Config load() {
