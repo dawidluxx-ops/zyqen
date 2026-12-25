@@ -13,8 +13,8 @@ import org.lwjgl.glfw.GLFW;
 /** Wlasne GUI: wszystko rysowane recznie, mysz czytana co klatke. */
 public class MenuScreen extends Screen {
     private static final String[] TABS = {"Dźwięki", "Kolory", "Linie", "Smuga", "Niebo"};
-    private static final String[] TARGETS = {"Linie", "Smuga", "Niebo"};
-    private static final int W = 340, H = 236, R = 55;
+    private static final String[] TARGETS = {"SMUGA", "HITY", "NIEBO"};
+    private static final int W = 380, H = 220, R = 68;
     private static int tab, colorTarget;
     private static final Style FONT = Style.EMPTY.withFont(
             new StyleSpriteSource.Font(Identifier.of("zyqenvisuals", "ui")));
@@ -45,29 +45,25 @@ public class MenuScreen extends Screen {
         px = (width - W) / 2;
         py = (height - H) / 2;
 
-        // okno: boczny pasek + panel
-        round(ctx, px - 1, py - 1, W + 2, H + 2, 0xFF6D3BB0);
-        round(ctx, px, py, W, H, 0xFF1B0D2B);
-        ctx.fill(px + 90, py + 8, px + W - 6, py + H - 8, 0xFF25123C);
-
-        ctx.fill(px + 9, py + 9, px + 13, py + 21, 0xFFB56CFF);
-        ctx.drawTextWithShadow(textRenderer, txt("ZyQen"), px + 17, py + 11, 0xFFB56CFF);
-        ctx.drawTextWithShadow(textRenderer, txt("Visuals"), px + 17 + textRenderer.getWidth(txt("ZyQen ")), py + 11, 0xFFFFFFFF);
+        round(ctx, px - 2, py - 2, W + 4, H + 4, 0xFF160720);
+        round(ctx, px, py, W, H, 0xFF6E2F7C);
+        ctx.fill(px + 100, py + 10, px + 101, py + H - 10, 0x40FFFFFF);
+        text(ctx, "ZyQen Visuals", px + 14, py + 14, 0xFFFFFFFF);
 
         for (int i = 0; i < TABS.length; i++) {
-            int y = py + 36 + i * 26;
-            boolean hover = over(px, y, 88, 22);
+            int y = py + 42 + i * 30;
+            boolean hover = over(px + 10, y, 80, 22);
             if (i == tab) {
-                ctx.fillGradient(px, y, px + 88, y + 22, 0xFF4A2275, 0xFF35185A);
-                ctx.fill(px, y, px + 3, y + 22, 0xFFB56CFF);
+                round(ctx, px + 10, y, 80, 22, 0xFFFFFFFF);
+                round(ctx, px + 11, y + 1, 78, 20, 0xFF4E1D5C);
             } else if (hover) {
-                ctx.fill(px, y, px + 88, y + 22, 0xFF2D1649);
+                round(ctx, px + 10, y, 80, 22, 0x30FFFFFF);
             }
-            ctx.drawTextWithShadow(textRenderer, txt(TABS[i]), px + 14, y + 7, i == tab ? 0xFFFFFFFF : 0xFFB9A4CF);
+            text(ctx, TABS[i], px + 20, y + 7, i == tab ? 0xFFFFFFFF : 0xFFE0C6E8);
             if (hover && clicked) tab = i;
         }
 
-        row = py + 16;
+        row = py + 20;
         if (tab == 0) sounds(ctx);
         else if (tab == 1) colors(ctx);
         else if (tab == 2) lines(ctx);
@@ -76,67 +72,82 @@ public class MenuScreen extends Screen {
     }
 
     private static void round(DrawContext ctx, int x, int y, int w, int h, int color) {
-        ctx.fill(x + 2, y, x + w - 2, y + h, color);
-        ctx.fill(x, y + 2, x + 2, y + h - 2, color);
-        ctx.fill(x + w - 2, y + 2, x + w, y + h - 2, color);
+        ctx.fill(x + 3, y, x + w - 3, y + 1, color);
+        ctx.fill(x + 1, y + 1, x + w - 1, y + 3, color);
+        ctx.fill(x, y + 3, x + w, y + h - 3, color);
+        ctx.fill(x + 1, y + h - 3, x + w - 1, y + h - 1, color);
+        ctx.fill(x + 3, y + h - 1, x + w - 3, y + h, color);
     }
 
     private void sounds(DrawContext ctx) {
         c.sound = toggle(ctx, "Dźwięk uderzenia", c.sound);
-        String name = ZyqenVisuals.SOUNDS[Math.floorMod(c.soundType, ZyqenVisuals.SOUNDS.length)];
-        if (wide(ctx, "Rodzaj: " + name)) {
-            c.soundType = Math.floorMod(c.soundType + 1, ZyqenVisuals.SOUNDS.length);
+        int n = ZyqenVisuals.SOUNDS.length;
+        if (choice(ctx, "Rodzaj", ZyqenVisuals.SOUNDS[Math.floorMod(c.soundType, n)])) {
+            c.soundType = Math.floorMod(c.soundType + 1, n);
             ZyqenVisuals.playSound();
         }
-        if (wide(ctx, "Odsłuchaj")) ZyqenVisuals.playSound();
+        if (choice(ctx, "Test", "Odsłuchaj")) ZyqenVisuals.playSound();
         slider(ctx, "Głośność", c.volume, 0, 1, v -> c.volume = v);
-        slider(ctx, "Wysokość", c.pitch, 0.5f, 1.5f, v -> c.pitch = v);
+        slider(ctx, "Wysokość tonu", c.pitch, 0.5f, 1.5f, v -> c.pitch = v);
     }
 
     private void lines(DrawContext ctx) {
-        c.aura = toggle(ctx, "Linie po uderzeniu", c.aura);
-        c.self = toggle(ctx, "Podświetl siebie", c.self);
+        c.aura = toggle(ctx, "Aura po uderzeniu", c.aura);
+        c.self = toggle(ctx, "Aura wokół mnie (F5)", c.self);
+        int n = ZyqenVisuals.AURA_STYLES.length;
+        if (choice(ctx, "Rodzaj aury", ZyqenVisuals.AURA_STYLES[Math.floorMod(c.auraStyle, n)])) {
+            c.auraStyle = Math.floorMod(c.auraStyle + 1, n);
+        }
         c.rainbow = toggle(ctx, "Tęcza", c.rainbow);
         slider(ctx, "Wielkość", c.size, 0.5f, 5, v -> c.size = v);
-        slider(ctx, "Długość", c.length, 0.5f, 3, v -> c.length = v);
-        slider(ctx, "Czas (s)", c.duration, 1, 30, v -> c.duration = v);
+        slider(ctx, "Długość linii", c.length, 0.5f, 3, v -> c.length = v);
+        slider(ctx, "Czas po uderzeniu (s)", c.duration, 1, 30, v -> c.duration = v);
     }
 
     private void trail(DrawContext ctx) {
-        c.trail = toggle(ctx, "Smuga za graczem", c.trail);
+        c.trail = toggle(ctx, "Smuga za mną (F5)", c.trail);
         int n = ZyqenVisuals.TRAIL_STYLES.length;
-        if (wide(ctx, "Wygląd: " + ZyqenVisuals.TRAIL_STYLES[Math.floorMod(c.trailStyle, n)])) {
+        if (choice(ctx, "Wygląd", ZyqenVisuals.TRAIL_STYLES[Math.floorMod(c.trailStyle, n)])) {
             c.trailStyle = Math.floorMod(c.trailStyle + 1, n);
         }
         slider(ctx, "Czas smugi (s)", c.trailTime, 0.3f, 5, v -> c.trailTime = v);
-        slider(ctx, "Wysokość smugi", c.trailHeight, 0.1f, 1.8f, v -> c.trailHeight = v);
+        slider(ctx, "Wysokość", c.trailHeight, 0.1f, 1.8f, v -> c.trailHeight = v);
     }
 
     private void sky(DrawContext ctx) {
         c.sky = toggle(ctx, "Własny kolor nieba", c.sky);
-        if (wide(ctx, "Resetuj niebo")) {
+        if (choice(ctx, "Oryginalne niebo", "Resetuj")) {
             c.sky = false;
             c.skyHue = 0.76f;
             c.skySat = 0.7f;
             c.skyVal = 0.6f;
         }
-        label(ctx, "Kolor wybierzesz w zakładce Kolory");
+        text(ctx, "Kolor wybierzesz w zakładce Kolory", px + 116, row + 4, 0xFFD9B8E3);
     }
 
     private void colors(DrawContext ctx) {
         for (int i = 0; i < TARGETS.length; i++) {
-            if (box(ctx, TARGETS[i], px + 97 + i * 78, row, 74, i == colorTarget)) colorTarget = i;
+            int x = px + 118 + i * 80;
+            boolean hover = over(x, py + 12, 60, 20);
+            ctx.drawCenteredTextWithShadow(textRenderer, txt(TARGETS[i]), x + 30, py + 18,
+                    i == colorTarget || hover ? 0xFFFFFFFF : 0xFFCFA8DA);
+            if (i == colorTarget) ctx.fill(x + 10, py + 31, x + 50, py + 33, 0xFFFFFFFF);
+            if (hover && clicked) colorTarget = i;
         }
-        float h = colorTarget == 0 ? c.hue : colorTarget == 1 ? c.trailHue : c.skyHue;
-        float s = colorTarget == 0 ? c.saturation : colorTarget == 1 ? c.trailSat : c.skySat;
-        float v = colorTarget == 0 ? c.brightness : colorTarget == 1 ? c.trailVal : c.skyVal;
+        float h = colorTarget == 0 ? c.trailHue : colorTarget == 1 ? c.hue : c.skyHue;
+        float s = colorTarget == 0 ? c.trailSat : colorTarget == 1 ? c.saturation : c.skySat;
+        float v = colorTarget == 0 ? c.trailVal : colorTarget == 1 ? c.brightness : c.skyVal;
 
-        int cx = px + 165, cy = py + 100;
-        for (int x = -R; x < R; x += 2) {
-            for (int y = -R; y < R; y += 2) {
+        int cx = px + 188, cy = py + 125;
+        for (int y = -R - 2; y <= R + 2; y++) {
+            int edge = (int) Math.sqrt((R + 2) * (R + 2) - y * y);
+            ctx.fill(cx - edge, cy + y, cx + edge, cy + y + 1, 0xFF160720);
+        }
+        for (int x = -R; x < R; x++) {
+            for (int y = -R; y < R; y++) {
                 double dist = Math.sqrt(x * x + y * y);
                 if (dist > R) continue;
-                ctx.fill(cx + x, cy + y, cx + x + 2, cy + y + 2,
+                ctx.fill(cx + x, cy + y, cx + x + 1, cy + y + 1,
                         0xFF000000 | MathHelper.hsvToRgb(angle(x, y), (float) (dist / R), v));
             }
         }
@@ -149,15 +160,17 @@ public class MenuScreen extends Screen {
         }
         int sx = cx + (int) (Math.cos(h * Math.PI * 2) * s * R);
         int sy = cy + (int) (Math.sin(h * Math.PI * 2) * s * R);
-        ctx.fill(sx - 3, sy - 3, sx + 3, sy + 3, 0xFFFFFFFF);
-        ctx.fill(sx - 2, sy - 2, sx + 2, sy + 2, 0xFF000000 | MathHelper.hsvToRgb(h % 1.0f, s, v));
-        ctx.fill(px + 250, py + 68, px + 315, py + 133, 0xFF000000 | MathHelper.hsvToRgb(h % 1.0f, s, v));
+        round(ctx, sx - 5, sy - 5, 10, 10, 0xFFFFFFFF);
+        round(ctx, sx - 4, sy - 4, 8, 8, 0xFF000000 | MathHelper.hsvToRgb(h % 1.0f, s, v));
 
-        row = py + 168;
+        text(ctx, "Wybrany kolor", px + 276, py + 70, 0xFFFFFFFF);
+        round(ctx, px + 276, py + 84, 90, 50, 0xFF000000 | MathHelper.hsvToRgb(h % 1.0f, s, v));
+
         final float hue = h, sat = s;
-        slider(ctx, "Jasność", v, 0.2f, 1, value -> setColor(hue, sat, value));
-        if (colorTarget == 0 && c.rainbow) label(ctx, "Wyłącz tęczę w zakładce Linie");
-        if (colorTarget == 2 && !c.sky) label(ctx, "Włącz niebo w zakładce Niebo");
+        row = py + 148;
+        slider(ctx, "Jasność", v, 0.2f, 1, px + 276, 90, value -> setColor(hue, sat, value));
+        if (colorTarget == 1 && c.rainbow) text(ctx, "Tęcza jest włączona", px + 276, row, 0xFFFFD27F);
+        if (colorTarget == 2 && !c.sky) text(ctx, "Włącz własne niebo", px + 276, row, 0xFFFFD27F);
     }
 
     private static float angle(int x, int y) {
@@ -167,12 +180,16 @@ public class MenuScreen extends Screen {
 
     private void setColor(float h, float s, float v) {
         if (colorTarget == 0) {
-            c.hue = h; c.saturation = s; c.brightness = v;
-        } else if (colorTarget == 1) {
             c.trailHue = h; c.trailSat = s; c.trailVal = v;
+        } else if (colorTarget == 1) {
+            c.hue = h; c.saturation = s; c.brightness = v;
         } else {
             c.skyHue = h; c.skySat = s; c.skyVal = v;
         }
+    }
+
+    private void text(DrawContext ctx, String s, int x, int y, int color) {
+        ctx.drawTextWithShadow(textRenderer, txt(s), x, y, color);
     }
 
     private static Text txt(String s) {
@@ -183,43 +200,43 @@ public class MenuScreen extends Screen {
         return mx >= x && mx < x + w && my >= y && my < y + h;
     }
 
-    private boolean box(DrawContext ctx, String text, int x, int y, int w, boolean active) {
-        boolean hover = over(x, y, w, 20);
-        int color = active ? 0xFF9446F5 : hover ? 0xFF573085 : 0xFF3A1D5C;
-        for (int i = 0; i < 20; i++) {
-            int slant = (19 - i) / 4;
-            ctx.fill(x + slant, y + i, x + w - 4 + slant, y + i + 1, color);
-        }
-        ctx.drawCenteredTextWithShadow(textRenderer, txt(text), x + w / 2, y + 6, 0xFFFFFFFF);
+    /** Wiersz: nazwa po lewej, przycisk z wartoscia po prawej. */
+    private boolean choice(DrawContext ctx, String name, String value) {
+        int x = px + 278;
+        boolean hover = over(x, row, 88, 20);
+        text(ctx, name, px + 116, row + 6, 0xFFFFFFFF);
+        round(ctx, x, row, 88, 20, hover ? 0xFF8E47A0 : 0xFF4E1D5C);
+        ctx.drawCenteredTextWithShadow(textRenderer, txt(value), x + 44, row + 6, 0xFFFFFFFF);
+        row += 24;
         return hover && clicked;
     }
 
-    private boolean wide(DrawContext ctx, String text) {
-        boolean pressed = box(ctx, text, px + 97, row, 230, false);
-        row += 26;
-        return pressed;
-    }
-
-    private boolean toggle(DrawContext ctx, String text, boolean value) {
-        boolean pressed = box(ctx, text + ": " + (value ? "WŁ" : "WYŁ"), px + 97, row, 230, value);
-        row += 26;
-        return pressed != value;
-    }
-
-    private void label(DrawContext ctx, String text) {
-        ctx.drawTextWithShadow(textRenderer, txt(text), px + 97, row, 0xFFC9A6FF);
+    private boolean toggle(DrawContext ctx, String name, boolean value) {
+        int x = px + 334;
+        boolean hover = over(x, row + 2, 32, 16);
+        text(ctx, name, px + 116, row + 6, 0xFFFFFFFF);
+        round(ctx, x, row + 2, 32, 16, value ? 0xFFE08CF5 : 0xFF3A1446);
+        round(ctx, value ? x + 18 : x + 2, row + 4, 12, 12, 0xFFFFFFFF);
+        row += 24;
+        return hover && clicked ? !value : value;
     }
 
     private void slider(DrawContext ctx, String name, float value, float min, float max, Consumer<Float> set) {
-        int x = px + 97, w = 230;
-        label(ctx, name + ": " + String.format("%.1f", value));
-        ctx.fill(x, row + 13, x + w, row + 17, 0xFF3D1A66);
-        int knob = x + (int) ((value - min) / (max - min) * w);
-        ctx.fill(x, row + 13, knob, row + 17, 0xFF8A3FFC);
-        ctx.fill(knob - 3, row + 9, knob + 3, row + 21, 0xFFE3C7FF);
-        if (clicked && over(x - 3, row + 7, w + 6, 16)) drag = name;
+        slider(ctx, name, value, min, max, px + 116, 250, set);
+    }
+
+    private void slider(DrawContext ctx, String name, float value, float min, float max,
+                        int x, int w, Consumer<Float> set) {
+        text(ctx, name, x, row, 0xFFFFFFFF);
+        String shown = String.format("%.1f", value);
+        text(ctx, shown, x + w - textRenderer.getWidth(txt(shown)), row, 0xFFE9C8F2);
+        ctx.fill(x, row + 13, x + w, row + 16, 0xFF3A1446);
+        int knob = x + (int) (MathHelper.clamp((value - min) / (max - min), 0f, 1f) * w);
+        ctx.fill(x, row + 13, knob, row + 16, 0xFFE08CF5);
+        round(ctx, knob - 4, row + 10, 8, 9, 0xFFFFFFFF);
+        if (clicked && over(x - 4, row + 8, w + 8, 13)) drag = name;
         if (name.equals(drag)) set.accept(min + MathHelper.clamp((mx - x) / (float) w, 0f, 1f) * (max - min));
-        row += 28;
+        row += 24;
     }
 
     @Override

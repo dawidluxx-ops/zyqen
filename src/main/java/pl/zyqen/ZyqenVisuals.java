@@ -27,6 +27,7 @@ public class ZyqenVisuals implements ClientModInitializer {
     public static final String[] SOUNDS = {"Creamy keys", "Pop", "Bąbelek", "Drewno", "Klik", "XP", "Ametyst", "Strzała", "Dzwonek"};
     private static final String[] CUSTOM = {"creamy", "pop", "bubble", "wood", "click"};
     public static final String[] TRAIL_STYLES = {"Wstęga", "Dwie linie", "Cząsteczki", "Fala"};
+    public static final String[] AURA_STYLES = {"Zwykła", "Przecinająca"};
     public static Config config;
     private static LivingEntity target;
     private static long lastHit;
@@ -82,7 +83,7 @@ public class ZyqenVisuals implements ClientModInitializer {
                 && target.getEntityWorld() == mc.world
                 && System.currentTimeMillis() - lastHit <= (long) (config.duration * 1000);
         if (hit) aura(ctx, target);
-        if (config.self && mc.player != null && !mc.player.isInvisible() && !(hit && target == mc.player)) {
+        if (config.self && mc.player != null && !mc.options.getPerspective().isFirstPerson() && !mc.player.isInvisible() && !(hit && target == mc.player)) {
             aura(ctx, mc.player);
         }
     }
@@ -103,7 +104,10 @@ public class ZyqenVisuals implements ClientModInitializer {
         for (int strand = 0; strand < 3; strand++) {
             for (int i = 0; i < count; i++) {
                 double angle = time * 4.0 + strand * Math.PI * 2.0 / 3.0 - i * 0.09;
-                double wave = Math.sin(time * 2.0 + strand * 2 - i * 0.06);
+                // przecinajaca: kazda linia leci po pochylonym okregu, wiec sie krzyzuja
+                double wave = config.auraStyle == 1
+                        ? Math.sin(angle - strand * Math.PI * 2.0 / 3.0)
+                        : Math.sin(time * 2.0 + strand * 2 - i * 0.06);
                 float fade = 1.0f - (float) i / count;
                 matrices.push();
                 matrices.translate(pos.x + Math.cos(angle) * radius,
@@ -134,6 +138,8 @@ public class ZyqenVisuals implements ClientModInitializer {
             TRAIL.addLast(new Point(current, now));
         }
         while (!TRAIL.isEmpty() && now - TRAIL.peekFirst().time() > life) TRAIL.removeFirst();
+
+        if (mc.options.getPerspective().isFirstPerson()) return;
 
         Vec3d camera = ctx.worldState().cameraRenderState.pos;
         Matrix4f m = ctx.matrices().peek().getPositionMatrix();

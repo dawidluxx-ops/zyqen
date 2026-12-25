@@ -18,6 +18,7 @@ public class SkyRenderingMixin {
     private void zyqen$sky(ClientWorld world, float tickProgress, Camera camera, SkyRenderState state, CallbackInfo ci) {
         Config c = ZyqenVisuals.config;
         if (c != null && c.sky) {
+            state.shouldRenderSkyDark = false; // bez czarnego dysku pod horyzontem
             state.skyColor = 0xFF000000 | MathHelper.hsvToRgb(c.skyHue % 1.0f, c.skySat, c.skyVal);
         }
     }
