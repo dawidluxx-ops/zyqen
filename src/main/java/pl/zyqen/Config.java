@@ -16,6 +16,9 @@ public class Config {
     public float trailHue = 0.78f, trailSat = 0.9f, trailVal = 1.0f, trailTime = 1.2f, trailHeight = 1.0f;
     public float skyHue = 0.76f, skySat = 0.7f, skyVal = 0.6f;
 
+    public boolean self = false;
+    public int trailStyle = 0;
+
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("zyqen-visuals.json");
 
     public static Config load() {

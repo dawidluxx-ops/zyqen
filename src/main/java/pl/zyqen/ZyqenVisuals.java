@@ -26,6 +26,7 @@ import java.util.ArrayDeque;
 public class ZyqenVisuals implements ClientModInitializer {
     public static final String[] SOUNDS = {"Creamy keys", "Pop", "Bąbelek", "Drewno", "Klik", "XP", "Ametyst", "Strzała", "Dzwonek"};
     private static final String[] CUSTOM = {"creamy", "pop", "bubble", "wood", "click"};
+    public static final String[] TRAIL_STYLES = {"Wstęga", "Dwie linie", "Cząsteczki", "Fala"};
     public static Config config;
     private static LivingEntity target;
     private static long lastHit;
@@ -77,9 +78,18 @@ public class ZyqenVisuals implements ClientModInitializer {
 
     private static void render(WorldRenderContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
+        boolean hit = config.aura && target != null && target.isAlive() && !target.isInvisible()
+                && target.getEntityWorld() == mc.world
+                && System.currentTimeMillis() - lastHit <= (long) (config.duration * 1000);
+        if (hit) aura(ctx, target);
+        if (config.self && mc.player != null && !mc.player.isInvisible() && !(hit && target == mc.player)) {
+            aura(ctx, mc.player);
+        }
+    }
+
+    private static void aura(WorldRenderContext ctx, LivingEntity target) {
+        MinecraftClient mc = MinecraftClient.getInstance();
         long now = System.currentTimeMillis();
-        if (!config.aura || target == null || !target.isAlive() || target.isInvisible()
-                || target.getEntityWorld() != mc.world || now - lastHit > (long) (config.duration * 1000)) return;
 
         CameraRenderState camera = ctx.worldState().cameraRenderState;
         Vec3d pos = target.getLerpedPos(mc.getRenderTickCounter().getTickProgress(false)).subtract(camera.pos);
@@ -129,29 +139,50 @@ public class ZyqenVisuals implements ClientModInitializer {
         Matrix4f m = ctx.matrices().peek().getPositionMatrix();
         VertexConsumer b = ctx.consumers().getBuffer(RenderLayers.lightning());
         int rgb = MathHelper.hsvToRgb(config.trailHue % 1.0f, config.trailSat, config.trailVal);
-        int r = rgb >> 16 & 0xFF, g = rgb >> 8 & 0xFF, bl = rgb & 0xFF;
 
+        int style = Math.floorMod(config.trailStyle, TRAIL_STYLES.length);
+        float h = config.trailHeight;
         Point previous = null;
         for (Point p : TRAIL) {
             if (previous != null) {
                 Vec3d p1 = previous.pos().subtract(camera), p2 = p.pos().subtract(camera);
-                int a1 = (int) (150 * Math.max(0f, 1f - (float) (now - previous.time()) / life));
-                int a2 = (int) (150 * Math.max(0f, 1f - (float) (now - p.time()) / life));
+                int a1 = (int) (170 * Math.max(0f, 1f - (float) (now - previous.time()) / life));
+                int a2 = (int) (170 * Math.max(0f, 1f - (float) (now - p.time()) / life));
                 float x1 = (float) p1.x, y1 = (float) p1.y + 0.1f, z1 = (float) p1.z;
                 float x2 = (float) p2.x, y2 = (float) p2.y + 0.1f, z2 = (float) p2.z;
-                float h = config.trailHeight;
-                b.vertex(m, x1, y1, z1).color(r, g, bl, a1);
-                b.vertex(m, x2, y2, z2).color(r, g, bl, a2);
-                b.vertex(m, x2, y2 + h, z2).color(r, g, bl, a2);
-                b.vertex(m, x1, y1 + h, z1).color(r, g, bl, a1);
-                // druga strona, zeby bylo widac z obu
-                b.vertex(m, x1, y1 + h, z1).color(r, g, bl, a1);
-                b.vertex(m, x2, y2 + h, z2).color(r, g, bl, a2);
-                b.vertex(m, x2, y2, z2).color(r, g, bl, a2);
-                b.vertex(m, x1, y1, z1).color(r, g, bl, a1);
+
+                if (style == 0) { // wstega
+                    band(b, m, x1, y1, z1, x2, y2, z2, h, rgb, a1, a2);
+                } else if (style == 1) { // dwie linie
+                    band(b, m, x1, y1, z1, x2, y2, z2, 0.07f, rgb, a1, a2);
+                    band(b, m, x1, y1 + h, z1, x2, y2 + h, z2, 0.07f, rgb, a1, a2);
+                } else if (style == 2) { // czasteczki
+                    float off = (float) ((previous.time() % 7) / 7.0) * h;
+                    float size = 0.04f + 0.05f * a1 / 170f;
+                    band(b, m, x1 - size, y1 + off, z1, x1 + size, y1 + off, z1, size * 2, rgb, a1, a1);
+                    band(b, m, x1, y1 + off, z1 - size, x1, y1 + off, z1 + size, size * 2, rgb, a1, a1);
+                } else { // fala
+                    float w1 = (float) (Math.sin(previous.time() / 110.0) * 0.5 + 0.5) * h;
+                    float w2 = (float) (Math.sin(p.time() / 110.0) * 0.5 + 0.5) * h;
+                    band(b, m, x1, y1 + w1, z1, x2, y2 + w2, z2, 0.12f, rgb, a1, a2);
+                }
             }
             previous = p;
         }
+    }
+
+    /** Pionowy pasek miedzy dwoma punktami, widoczny z obu stron. */
+    private static void band(VertexConsumer b, Matrix4f m, float x1, float y1, float z1,
+                             float x2, float y2, float z2, float h, int rgb, int a1, int a2) {
+        int r = rgb >> 16 & 0xFF, g = rgb >> 8 & 0xFF, bl = rgb & 0xFF;
+        b.vertex(m, x1, y1, z1).color(r, g, bl, a1);
+        b.vertex(m, x2, y2, z2).color(r, g, bl, a2);
+        b.vertex(m, x2, y2 + h, z2).color(r, g, bl, a2);
+        b.vertex(m, x1, y1 + h, z1).color(r, g, bl, a1);
+        b.vertex(m, x1, y1 + h, z1).color(r, g, bl, a1);
+        b.vertex(m, x2, y2 + h, z2).color(r, g, bl, a2);
+        b.vertex(m, x2, y2, z2).color(r, g, bl, a2);
+        b.vertex(m, x1, y1, z1).color(r, g, bl, a1);
     }
 
     private static void quad(VertexConsumer b, Matrix4f m, float s, float z, int rgb, int a) {
