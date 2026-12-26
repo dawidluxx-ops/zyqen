@@ -12,8 +12,8 @@ import org.lwjgl.glfw.GLFW;
 
 /** Wlasne GUI: wszystko rysowane recznie, mysz czytana co klatke. */
 public class MenuScreen extends Screen {
-    private static final String[] TABS = {"Dźwięki", "Kolory", "Linie", "Smuga", "Niebo"};
-    private static final String[] TARGETS = {"SMUGA", "HITY", "NIEBO"};
+    private static final String[] TABS = {"Dźwięki", "Kolory", "Linie", "Smuga", "Niebo", "Tekst"};
+    private static final String[] TARGETS = {"SMUGA", "HITY", "NIEBO", "TEKST"};
     private static final int W = 380, H = 220, R = 68;
     private static int tab, colorTarget;
     private static final Style FONT = Style.EMPTY.withFont(
@@ -68,7 +68,8 @@ public class MenuScreen extends Screen {
         else if (tab == 1) colors(ctx);
         else if (tab == 2) lines(ctx);
         else if (tab == 3) trail(ctx);
-        else sky(ctx);
+        else if (tab == 4) sky(ctx);
+        else lyrics(ctx);
     }
 
     private static void round(DrawContext ctx, int x, int y, int w, int h, int color) {
@@ -125,18 +126,38 @@ public class MenuScreen extends Screen {
         text(ctx, "Kolor wybierzesz w zakładce Kolory", px + 116, row + 4, 0xFFD9B8E3);
     }
 
+    private void lyrics(DrawContext ctx) {
+        boolean on = toggle(ctx, "Tekst piosenki (Spotify)", c.lyrics);
+        if (on != c.lyrics) {
+            c.lyrics = on;
+            if (on) Lyrics.start();
+            else Lyrics.stop();
+        }
+        if (choice(ctx, "Miejsce", LyricsHud.PLACES[Math.floorMod(c.lyricsPlace, 9)])) {
+            c.lyricsPlace = Math.floorMod(c.lyricsPlace + 1, 9);
+        }
+        if (choice(ctx, "Grubość", LyricsHud.WEIGHTS[Math.floorMod(c.lyricsWeight, 4)])) {
+            c.lyricsWeight = Math.floorMod(c.lyricsWeight + 1, 4);
+        }
+        c.lyricsNext = toggle(ctx, "Pokaż następną linijkę", c.lyricsNext);
+        slider(ctx, "Rozmiar", c.lyricsSize, 0.8f, 3, v -> c.lyricsSize = v);
+        slider(ctx, "Przesunięcie w czasie (s)", c.lyricsOffset, -3, 3, v -> c.lyricsOffset = v);
+        text(ctx, textRenderer.trimToWidth(Lyrics.status(), 250), px + 116, row, 0xFFFFD27F);
+        text(ctx, textRenderer.trimToWidth(Lyrics.song(), 210), px + 116, row + 12, 0xFFE9C8F2);
+    }
+
     private void colors(DrawContext ctx) {
         for (int i = 0; i < TARGETS.length; i++) {
-            int x = px + 118 + i * 80;
+            int x = px + 108 + i * 66;
             boolean hover = over(x, py + 12, 60, 20);
             ctx.drawCenteredTextWithShadow(textRenderer, txt(TARGETS[i]), x + 30, py + 18,
                     i == colorTarget || hover ? 0xFFFFFFFF : 0xFFCFA8DA);
             if (i == colorTarget) ctx.fill(x + 10, py + 31, x + 50, py + 33, 0xFFFFFFFF);
             if (hover && clicked) colorTarget = i;
         }
-        float h = colorTarget == 0 ? c.trailHue : colorTarget == 1 ? c.hue : c.skyHue;
-        float s = colorTarget == 0 ? c.trailSat : colorTarget == 1 ? c.saturation : c.skySat;
-        float v = colorTarget == 0 ? c.trailVal : colorTarget == 1 ? c.brightness : c.skyVal;
+        float h = colorTarget == 0 ? c.trailHue : colorTarget == 1 ? c.hue : colorTarget == 2 ? c.skyHue : c.textHue;
+        float s = colorTarget == 0 ? c.trailSat : colorTarget == 1 ? c.saturation : colorTarget == 2 ? c.skySat : c.textSat;
+        float v = colorTarget == 0 ? c.trailVal : colorTarget == 1 ? c.brightness : colorTarget == 2 ? c.skyVal : c.textVal;
 
         int cx = px + 188, cy = py + 125;
         for (int y = -R - 2; y <= R + 2; y++) {
@@ -183,8 +204,10 @@ public class MenuScreen extends Screen {
             c.trailHue = h; c.trailSat = s; c.trailVal = v;
         } else if (colorTarget == 1) {
             c.hue = h; c.saturation = s; c.brightness = v;
-        } else {
+        } else if (colorTarget == 2) {
             c.skyHue = h; c.skySat = s; c.skyVal = v;
+        } else {
+            c.textHue = h; c.textSat = s; c.textVal = v;
         }
     }
 

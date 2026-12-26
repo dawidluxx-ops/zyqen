@@ -19,6 +19,10 @@ public class Config {
     public boolean self = false;
     public int trailStyle = 0, auraStyle = 0;
 
+    public boolean lyrics = false, lyricsNext = true;
+    public float textHue = 0.0f, textSat = 0.0f, textVal = 1.0f, lyricsSize = 1.5f, lyricsOffset = 0.0f;
+    public int lyricsWeight = 1, lyricsPlace = 4;
+
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("zyqen-visuals.json");
 
     public static Config load() {
