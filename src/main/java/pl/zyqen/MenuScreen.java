@@ -15,9 +15,9 @@ import org.lwjgl.glfw.GLFW;
 
 /** Wlasne GUI: polprzezroczyste, z zaokraglonymi rogami i dzwiekiem klikania. */
 public class MenuScreen extends Screen {
-    private static final String[] TABS = {"Niebo", "Napisy", "Kolory", "Aura", "Smuga", "Dźwięki"};
+    private static final String[] TABS = {"Niebo", "Napisy", "Kolory", "Aura", "Smuga", "Dźwięki", "Czcionki"};
     private static final String[] HINTS = {"Wybierz wygląd nieba", "Tekst piosenki ze Spotify", "Koło kolorów",
-            "Linie po uderzeniu i wokół ciebie", "Ślad za tobą, widoczny w F5", "Dźwięk uderzenia"};
+            "Linie po uderzeniu i wokół ciebie", "Ślad za tobą, widoczny w F5", "Dźwięk uderzenia", "Czcionka napisów"};
     private static final String[] TARGETS = {"Smuga", "Aura", "Niebo", "Napisy", "Akcent"};
     private static final float[] SWATCHES = {0f, 0.08f, 0.15f, 0.33f, 0.5f, 0.6f, 0.76f, 0.9f};
     private static final int W = 400, H = 256, R = 62;
@@ -53,9 +53,8 @@ public class MenuScreen extends Screen {
         px = (width - W) / 2;
         py = (height - H) / 2 + (int) ((1 - open) * (1 - open) * 16);
 
-        round(ctx, px - 1, py - 1, W + 2, H + 2, 13, 0x50C89BFF);
-        round(ctx, px, py, W, H, 12, 0xD0120A1E);
-        round(ctx, px + 6, py + 6, 92, H - 12, 9, 0x70281440);
+        round(ctx, px, py, 99, H, 12, 0x60281440);
+        round(ctx, px + 102, py, W - 102, H, 12, 0xF5050308);
         text(ctx, "ZyQen", px + 14, py + 14, 0xFFC08CFF);
         text(ctx, "Visuals", px + 14, py + 25, 0xFFFFFFFF);
 
@@ -81,6 +80,7 @@ public class MenuScreen extends Screen {
             case 2 -> colors(ctx);
             case 3 -> lines(ctx);
             case 4 -> trail(ctx);
+            case 6 -> fonts(ctx);
             default -> sounds(ctx);
         }
     }
@@ -156,22 +156,26 @@ public class MenuScreen extends Screen {
         round(ctx, px + 118, row + 29, 260, 2, 1, 0x50FFFFFF);
         round(ctx, px + 118, row + 29, Math.max(2, (int) (260 * Lyrics.progress())), 2, 1, 0xFFC08CFF);
         row += 39;
-        for (int i = 0; i < LyricsStyle.NAMES.length; i++) {
-            if (button(ctx, LyricsStyle.text(LyricsStyle.NAMES[i], i), px + 110 + i % 3 * 93, row + i / 3 * 23,
-                    90, 20, c.lyricsFont == i)) c.lyricsFont = i;
-        }
-        row += 50;
-        if (button(ctx, txt("Neon: " + (c.neon ? "tak" : "nie")), px + 110, row, 90, 19, c.neon)) c.neon = !c.neon;
-        if (button(ctx, txt(c.lyricsWorld ? "W świecie" : "Na ekranie"), px + 203, row, 90, 19, false)) {
+        if (button(ctx, txt("Neon: " + (c.neon ? "tak" : "nie")), px + 110, row, 66, 19, c.neon)) c.neon = !c.neon;
+        if (button(ctx, txt("Cień: " + (c.shadow ? "tak" : "nie")), px + 179, row, 66, 19, c.shadow)) c.shadow = !c.shadow;
+        if (button(ctx, txt(c.lyricsWorld ? "W świecie" : "Na ekranie"), px + 248, row, 68, 19, false)) {
             c.lyricsWorld = !c.lyricsWorld;
         }
-        if (!c.lyricsWorld && button(ctx, txt("Miejsce " + (c.lyricsPlace + 1)), px + 296, row, 90, 19, false)) {
+        if (!c.lyricsWorld && button(ctx, txt("Miejsce " + (c.lyricsPlace + 1)), px + 319, row, 68, 19, false)) {
             c.lyricsPlace = Math.floorMod(c.lyricsPlace + 1, LyricsHud.PLACES.length);
         }
         row += 24;
-        slider(ctx, "Rozmiar", c.lyricsSize, 0.8f, 3, v -> c.lyricsSize = v);
-        slider(ctx, "Odległość", c.lyricsDistance, 2.5f, 10, v -> c.lyricsDistance = v);
+        slider(ctx, "Rozmiar", c.lyricsSize, 0.8f, 5, v -> c.lyricsSize = v);
+        slider(ctx, "Odległość", c.lyricsDistance, 2.5f, 40, v -> c.lyricsDistance = v);
+        slider(ctx, "Wysokość (na niebo)", c.lyricsHeight, 0, 30, v -> c.lyricsHeight = v);
         slider(ctx, "Synchronizacja (s)", c.lyricsOffset, -3, 3, v -> c.lyricsOffset = v);
+    }
+
+    private void fonts(DrawContext ctx) {
+        for (int i = 0; i < LyricsStyle.NAMES.length; i++) {
+            if (button(ctx, LyricsStyle.text(LyricsStyle.NAMES[i], i), px + 110 + i % 2 * 141, row + i / 2 * 29,
+                    135, 25, c.lyricsFont == i)) c.lyricsFont = i;
+        }
     }
 
     private void colors(DrawContext ctx) {

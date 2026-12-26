@@ -152,13 +152,19 @@ public class Lyrics {
         return Math.max(0f, Math.min(1f, (float) now / duration));
     }
 
+    /** Tytul widac od poczatku piosenki do pierwszej linijki (min. 3 s). */
+    private static boolean isTitleTime(TreeMap<Long, String> map, long now) {
+        return now < (map.isEmpty() ? 3000 : Math.max(3000, map.firstKey()));
+    }
+
     public record Frame(String key, String text, long length) {}
 
     /** Aktualna linijka z jej dlugoscia; null, gdy nic nie leci. */
     public static Frame frame(float offsetSeconds) {
         TreeMap<Long, String> map = lines;
-        if (map.isEmpty() || !playing) return null;
+        if (song.isEmpty() || !playing) return null;
         long now = position + System.currentTimeMillis() - received + (long) (offsetSeconds * 1000);
+        if (isTitleTime(map, now)) return new Frame(song + "@tytul", "♪ " + song, 3000);
         Map.Entry<Long, String> line = map.floorEntry(now);
         if (line == null) return null;
         Long next = map.higherKey(line.getKey());
@@ -168,8 +174,9 @@ public class Lyrics {
     /** {aktualna linijka, nastepna} albo null, gdy nie ma czego pokazac. */
     public static String[] current(float offsetSeconds) {
         TreeMap<Long, String> map = lines;
-        if (map.isEmpty()) return null;
+        if (song.isEmpty()) return null;
         long now = position + (playing ? System.currentTimeMillis() - received : 0) + (long) (offsetSeconds * 1000);
+        if (isTitleTime(map, now)) return new String[]{"♪ " + song, ""};
         Map.Entry<Long, String> line = map.floorEntry(now);
         Map.Entry<Long, String> next = map.higherEntry(now);
         return new String[]{line == null ? "" : line.getValue(), next == null ? "" : next.getValue()};

@@ -54,7 +54,7 @@ public class LyricsHud {
             }
             color = color & 0xFF000000 | LyricsStyle.brighten(glow);
         }
-        ctx.drawText(font, text, 0, 0, color, !c.neon);
+        ctx.drawText(font, text, 0, 0, color, !c.neon && c.shadow);
         ctx.getMatrices().popMatrix();
     }
 }

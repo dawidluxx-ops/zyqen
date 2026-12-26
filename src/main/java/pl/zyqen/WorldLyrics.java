@@ -57,8 +57,10 @@ public class WorldLyrics {
         double yaw = Math.toRadians(mc.player.getYaw() + RANDOM.nextFloat() * 20 - 10);
         double distance = ZyqenVisuals.config.lyricsDistance;
         line.pos = mc.player.getEyePos().add(-Math.sin(yaw) * distance,
-                RANDOM.nextFloat() * 0.7 + 0.4, Math.cos(yaw) * distance);
-        line.facing = new Quaternionf().rotationY((float) (Math.PI - yaw));
+                ZyqenVisuals.config.lyricsHeight + RANDOM.nextFloat() * 0.5, Math.cos(yaw) * distance);
+        // pochylone w dol, zeby z gory tez byly czytelne
+        line.facing = new Quaternionf().rotationY((float) (Math.PI - yaw))
+                .rotateX((float) Math.atan2(ZyqenVisuals.config.lyricsHeight, distance));
         line.born = now;
         // tekst ma czas tylko dla calych linijek, wiec tempo slow jest szacowane
         line.speakTime = Math.max(300, Math.min((long) (frame.length() * 0.85), line.words.length * 420L));
@@ -80,7 +82,8 @@ public class WorldLyrics {
         double drift = line.died == 0 ? 0 : (now - line.died) / 1500.0;
         matrices.translate(line.pos.x - camera.x, line.pos.y - camera.y + drift, line.pos.z - camera.z);
         matrices.multiply(line.facing);
-        float scale = 0.022f * c.lyricsSize;
+        // daleki tekst powiekszamy, zeby nadal byl widoczny
+        float scale = 0.022f * c.lyricsSize * Math.max(1f, c.lyricsDistance / 5f);
         matrices.scale(scale, -scale, scale);
 
         int main = MathHelper.hsvToRgb(c.textHue % 1.0f, c.textSat, c.textVal);
@@ -126,7 +129,7 @@ public class WorldLyrics {
         }
         matrices.push();
         matrices.translate(0f, 0f, 0.4f);
-        print(ctx, font, matrices, text, x, 0, alpha << 24 | rgb, !neon);
+        print(ctx, font, matrices, text, x, 0, alpha << 24 | rgb, !neon && ZyqenVisuals.config.shadow);
         matrices.pop();
     }
 

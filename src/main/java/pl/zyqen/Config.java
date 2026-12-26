@@ -29,6 +29,9 @@ public class Config {
     public int skyStyle = 1, lyricsFont = 1;
     public float skyPower = 1.0f, lyricsDistance = 5.0f;
 
+    public boolean shadow = true;
+    public float lyricsHeight = 0.6f;
+
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("zyqen-visuals.json");
 
     public static Config load() {
