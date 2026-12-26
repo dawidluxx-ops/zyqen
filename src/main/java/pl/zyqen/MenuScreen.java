@@ -83,15 +83,17 @@ public class MenuScreen extends Screen {
             case 6 -> fonts(ctx);
             case 8 -> {
                 c.knife = toggle(ctx, "Nóż zamiast miecza", c.knife);
+                c.knifeGlow = toggle(ctx, "Poświata noża", c.knifeGlow);
                 if (choice(ctx, "Model", Knife.TYPES[Math.floorMod(c.knifeType, 2)])) c.knifeType = 1 - Math.floorMod(c.knifeType, 2);
-                if (choice(ctx, "Skin", Knife.SKINS[Math.floorMod(c.knifeSkin, 4)])) c.knifeSkin = Math.floorMod(c.knifeSkin + 1, 4);
+                if (choice(ctx, "Skin", Knife.SKINS[Math.floorMod(c.knifeSkin, Knife.SKINS.length)])) c.knifeSkin = Math.floorMod(c.knifeSkin + 1, Knife.SKINS.length);
                 slider(ctx, "Wielkość", c.knifeSize, 0.5f, 2, v -> c.knifeSize = v);
                 slider(ctx, "W prawo", c.knifeX, 0, 1, v -> c.knifeX = v);
                 slider(ctx, "W górę", c.knifeY, -0.8f, 0.2f, v -> c.knifeY = v);
             }
             case 7 -> {
                 c.bar = toggle(ctx, "Pasek u góry", c.bar);
-                c.barLyrics = toggle(ctx, "Tekst piosenki w pasku", c.barLyrics);
+                String[] modes = {"Tekst piosenki", "Nazwa piosenki", "ZyQen"};
+                if (choice(ctx, "W pasku", modes[Math.floorMod(c.barText, 3)])) c.barText = Math.floorMod(c.barText + 1, 3);
                 slider(ctx, "Wielkość", c.barSize, 0.6f, 2.5f, v -> c.barSize = v);
             }
             default -> sounds(ctx);
@@ -171,7 +173,10 @@ public class MenuScreen extends Screen {
         row += 39;
         if (button(ctx, txt("Neon: " + (c.neon ? "tak" : "nie")), px + 110, row, 89, 19, c.neon)) c.neon = !c.neon;
         if (button(ctx, txt("Cień: " + (c.shadow ? "tak" : "nie")), px + 203, row, 89, 19, c.shadow)) c.shadow = !c.shadow;
-        if (button(ctx, txt(c.scatter ? "Rozrzucone" : "Równe"), px + 296, row, 89, 19, c.scatter)) c.scatter = !c.scatter;
+        String[] layouts = {"Rozrzucone", "Pojedyncze", "Równe"};
+        if (button(ctx, txt(layouts[Math.floorMod(c.layout, 3)]), px + 296, row, 89, 19, c.layout != 2)) {
+            c.layout = Math.floorMod(c.layout + 1, 3);
+        }
         row += 24;
         slider(ctx, "Rozmiar", c.lyricsSize, 0.8f, 5, v -> c.lyricsSize = v);
         slider(ctx, "Odległość", c.lyricsDistance, 2.5f, 40, v -> c.lyricsDistance = v);

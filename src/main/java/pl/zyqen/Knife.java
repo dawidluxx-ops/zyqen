@@ -1,21 +1,20 @@
 package pl.zyqen;
 
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 
 /** Noz 3D z klockow (tylko wyglad): wyciaganie, ogladanie i ciecie. */
 public class Knife {
     public static final String[] TYPES = {"Karambit", "Motylek"};
-    public static final String[] SKINS = {"Fade", "Stal", "Doppler", "Złoty"};
-    private static final int[][] COLORS = {{0xFFD23F, 0xFF6F91, 0xA64DFF, 0x4D7CFF},
-            {0xB9C0CC, 0xD5DBE5, 0xEEF2F8}, {0x2A1060, 0x5A1E9A, 0xE0409A}, {0xC9921E, 0xFFC940, 0xFFE9A0}};
-    private static final Identifier WHITE = Identifier.of("zyqenvisuals", "white.png");
-    private static final int GRIP = 0x2A2233, METAL = 0x8D8D99;
+    public static final String[] SKINS = {"Gamma Doppler", "Fade", "Stal", "Doppler", "Złoty"};
+    // przejscia kolorow kazdego skina
+    private static final int[][] COLORS = {
+            {0x03140E, 0x07603A, 0x12D670, 0x8CFFB8, 0x0B9E95, 0x04301F},
+            {0xFFD23F, 0xFF6F91, 0xA64DFF, 0x4D7CFF}, {0x8A919E, 0xD5DBE5, 0xEEF2F8},
+            {0x12081F, 0x5A1E9A, 0xE0409A, 0x2A1060}, {0x8A6010, 0xFFC940, 0xFFE9A0}};
+    private static final int BLACK = 0x141418;
 
     private static long drawn, lastSeen, inspected;
 
@@ -57,31 +56,50 @@ public class Knife {
         matrices.pop();
     }
 
+    // karambit: gladkie wygiete ostrze, czarna raczka i zielone kolko
+    private static final KnifeShape KARAMBIT = new KnifeShape(new float[][]{
+            {-1.5f, -3.6f, 1.5f, -3.5f, 2.3f, -0.5f, 1.8f, 2.5f, 2.2f, 5.5f, 1.9f, 8.6f, -1.9f, 8.6f, -1.5f, 5f, -1.9f, 2f, -1.2f, -1f},
+            {-2f, 8f, 1.9f, 8f, 2.6f, 11f, 4.2f, 15f, 7.2f, 18.6f, 14f, 21f, 14f, 21f, 14f, 21f, 7.2f, 21.8f,
+                    2.6f, 20f, -0.4f, 16f, -1.7f, 12f}},
+            new float[]{0f, -6.2f, 3.7f, 2f}, new float[][]{{0.2f, 0.6f, 0.55f}, {0.3f, 5.6f, 0.55f}});
+    private static final KnifeShape BLADE = new KnifeShape(new float[][]{
+            {-1.4f, 1f, 1.4f, 1f, 1.9f, 5f, 1.7f, 11f, 1.8f, 15f, 0.4f, 22f, 0.4f, 22f, 0.4f, 22f, -1.2f, 17f, -1.5f, 11f, -1.3f, 4f}},
+            null, new float[][]{{0.1f, 10f, 0.45f}, {0.1f, 13f, 0.45f}});
+    private static final KnifeShape HANDLE = new KnifeShape(new float[][]{
+            {-1.1f, 0.6f, 1.1f, 0.6f, 1.3f, -3f, 1f, -11f, 0f, -12.4f, -1f, -11f, -1.3f, -3f}},
+            null, new float[][]{{0f, -2.5f, 0.55f}, {0f, -5f, 0.55f}, {0f, -7.5f, 0.55f}, {0f, -10f, 0.55f}});
+
+    /** Wzor jak na Gamma Dopplerze: plynne smugi kolorow. */
+    private static int swirl(int[] stops, float x, float y) {
+        double u = x * 0.45 + 1.7 * Math.sin(y * 0.22), v = y * 0.3 + 1.5 * Math.sin(x * 0.5);
+        double t = MathHelper.clamp((Math.sin(u + v * 0.7) + Math.sin(v * 1.3 - u * 0.5)) / 3.6 + 0.5, 0.0, 0.999);
+        double at = t * (stops.length - 1);
+        int i = (int) at;
+        return mix(stops[i], stops[i + 1], (float) (at - i));
+    }
+
+    private static int mix(int a, int b, float t) {
+        int out = 0;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            int from = a >> shift & 0xFF, to = b >> shift & 0xFF;
+            out |= (int) (from + (to - from) * t) << shift;
+        }
+        return out;
+    }
+
+    private static int shine(int rgb, boolean rim) {
+        return rim ? mix(rgb, 0xE8FFF4, 0.6f) : rgb; // jasny szlif
+    }
+
     private static void karambit(MatrixStack m, OrderedRenderCommandQueue q, int light, int[] skin,
                                  float draw, float look) {
-        // krecenie wokol pierscienia
-        m.translate(0f, -6f, 0f);
+        m.translate(0f, -6.2f, 0f);
         turn(m, RotationAxis.POSITIVE_Z, (1f - draw) * 720f + (look < 1f ? look * look * (3 - 2 * look) * 1080f : 0f));
-        m.translate(0f, 6f, 0f);
-
-        for (int i = 0; i < 12; i++) { // pierscien
-            double a = Math.PI * 2 * i / 12;
-            box(m, q, light, (float) Math.cos(a) * 2.6f, -6f + (float) Math.sin(a) * 2.6f, 1.6f, 1.6f, 1.6f,
-                    (float) Math.toDegrees(a), METAL);
-        }
-        for (int i = 0; i < 5; i++) { // rekojesc
-            box(m, q, light, 0f, -2.4f + i * 2f, 3f, 2f, 2f, 0f, i % 2 == 0 ? GRIP : 0x4A3A60);
-        }
-        float x = 0f, y = 7f, angle = 0f;
-        for (int i = 0; i < 12; i++) { // zakrzywione ostrze
-            float t = i / 11f;
-            angle -= 2f + t * 14f;
-            float rad = (float) Math.toRadians(angle);
-            x += -MathHelper.sin(rad) * 1.4f;
-            y += MathHelper.cos(rad) * 1.4f;
-            box(m, q, light, x, y, 4.4f * (1f - t * 0.85f), 1.9f, 1.1f - t * 0.6f, angle,
-                    skin[Math.min(skin.length - 1, (int) (t * skin.length))]);
-        }
+        m.translate(0f, 6.2f, 0f);
+        KARAMBIT.draw(m, q, light, (x, y, rim) -> {
+            boolean ring = x * x + (y + 6.2f) * (y + 6.2f) < 15f;
+            return shine(ring || y >= 8.2f ? swirl(skin, x, y) : BLACK, rim);
+        }, glow(skin));
     }
 
     private static void butterfly(MatrixStack m, OrderedRenderCommandQueue q, int light, int[] skin,
@@ -92,51 +110,21 @@ public class Knife {
             a = MathHelper.sin(look * (float) Math.PI * 4f) * 180f;
             b = look * 720f;
         }
-        for (int i = 0; i < 10; i++) { // ostrze
-            float t = i / 9f;
-            box(m, q, light, 0f, 2f + i * 1.6f, 2.8f * (i < 7 ? 1f : 1f - (i - 6) * 0.28f), 1.6f, 0.7f, 0f,
-                    skin[Math.min(skin.length - 1, (int) (t * skin.length))]);
+        BLADE.draw(m, q, light, (x, y, rim) -> shine(swirl(skin, x, y), rim), glow(skin));
+        for (int side = 0; side < 2; side++) {
+            m.push();
+            m.translate(side == 0 ? -1f : 1f, 1f, side == 0 ? -0.8f : 0.8f);
+            turn(m, RotationAxis.POSITIVE_Z, side == 0 ? a : b);
+            HANDLE.draw(m, q, light, (x, y, rim) -> rim ? swirl(skin, x, y) : BLACK, glow(skin));
+            m.pop();
         }
-        handle(m, q, light, -0.9f, a);
-        handle(m, q, light, 0.9f, b);
     }
 
-    private static void handle(MatrixStack m, OrderedRenderCommandQueue q, int light, float x, float angle) {
-        m.push();
-        m.translate(x, 1f, x * 0.4f);
-        turn(m, RotationAxis.POSITIVE_Z, angle);
-        for (int i = 0; i < 6; i++) {
-            box(m, q, light, 0f, -1f - i * 1.8f, 1.5f, 1.8f, 1.4f, 0f, i == 0 || i == 5 ? METAL : GRIP);
-        }
-        m.pop();
+    private static int glow(int[] skin) {
+        return ZyqenVisuals.config.knifeGlow ? skin[skin.length / 2] : -1;
     }
 
     private static void turn(MatrixStack m, RotationAxis axis, float degrees) {
         m.multiply(axis.rotationDegrees(degrees));
-    }
-
-    private static final float[][] CORNERS = {{-1, -1, -1}, {1, -1, -1}, {1, 1, -1}, {-1, 1, -1},
-            {-1, -1, 1}, {1, -1, 1}, {1, 1, 1}, {-1, 1, 1}};
-    // cztery rogi i normalna kazdej sciany
-    private static final int[][] FACES = {{0, 3, 2, 1, 0, 0, -1}, {4, 5, 6, 7, 0, 0, 1}, {0, 4, 7, 3, -1, 0, 0},
-            {1, 2, 6, 5, 1, 0, 0}, {0, 1, 5, 4, 0, -1, 0}, {3, 7, 6, 2, 0, 1, 0}};
-
-    private static void box(MatrixStack m, OrderedRenderCommandQueue queue, int light, float x, float y,
-                            float w, float h, float d, float angle, int rgb) {
-        m.push();
-        m.translate(x, y, 0f);
-        turn(m, RotationAxis.POSITIVE_Z, angle);
-        queue.submitCustom(m, RenderLayers.entitySolid(WHITE), (entry, buffer) -> {
-            for (int[] f : FACES) {
-                for (int i = 0; i < 4; i++) {
-                    float[] p = CORNERS[f[i]];
-                    buffer.vertex(entry, p[0] * w / 2, p[1] * h / 2, p[2] * d / 2)
-                            .color(rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF, 255)
-                            .texture(0.5f, 0.5f).overlay(OverlayTexture.DEFAULT_UV).light(light)
-                            .normal(entry, f[4], f[5], f[6]);
-                }
-            }
-        });
-        m.pop();
     }
 }

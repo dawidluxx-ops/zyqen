@@ -11,6 +11,8 @@ import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.world.RaycastContext;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import net.minecraft.client.render.RenderLayers;
@@ -91,10 +93,13 @@ public class WorldLyrics {
 
         matrices.push();
         double drift = line.died == 0 ? 0 : (now - line.died) / 1500.0;
-        matrices.translate(line.pos.x - camera.x, line.pos.y - camera.y + drift, line.pos.z - camera.z);
+        Vec3d offset = line.pos.subtract(camera).add(0, drift, 0);
+        float scale = 0.022f * c.lyricsSize * Math.max(1f, c.lyricsDistance / 5f);
+        double near = fit(mc, line, camera, offset, 70 * scale, 30 * scale);
+        matrices.translate(offset.x * near, offset.y * near, offset.z * near);
         matrices.multiply(line.facing);
         // daleki tekst powiekszamy, zeby nadal byl widoczny
-        float scale = 0.022f * c.lyricsSize * Math.max(1f, c.lyricsDistance / 5f);
+        scale *= (float) near;
         matrices.scale(scale, -scale, scale);
 
         int main = MathHelper.hsvToRgb(c.textHue % 1.0f, c.textSat, c.textVal);
@@ -102,17 +107,38 @@ public class WorldLyrics {
         int count = line.words.length;
         float space = font.getWidth(LyricsStyle.text(" "));
         Random random = new Random(line.seed);
+        if (c.layout == 1) { // kazde slowo osobno: gora, dol, srodek
+            float[][] spots = {{-42f, -26f}, {38f, 22f}, {0f, -2f}, {44f, -22f}, {-40f, 24f}};
+            for (int i = 0; i < shown; i++) {
+                float[] spot = spots[i % spots.length];
+                float x = spot[0] + random.nextFloat() * 10f - 5f;
+                float size = 0.85f + random.nextFloat() * 0.6f;
+                float tilt = random.nextFloat() * 14f - 7f;
+                if (shown - i > 4) continue; // starsze znikaja, zeby sie nie nakladaly
+                Text word = LyricsStyle.text(line.words[i]);
+                float in = MathHelper.clamp((now - line.born - i * line.speakTime / count) / 220f, 0f, 1f);
+                matrices.push();
+                matrices.translate(x, spot[1] + (1f - in) * 5f, 0f);
+                matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(tilt));
+                matrices.scale(size, size, 1f);
+                word(ctx, font, matrices, word, -font.getWidth(word) / 2f,
+                        i == shown - 1 && line.died == 0 ? accent : main, (int) (alpha * in), c.neon);
+                matrices.pop();
+            }
+            matrices.pop();
+            return;
+        }
         // uklad rozrzucony: po dwa slowa w rzedzie, raz wyzej, raz nizej, rozne wielkosci
-        int perRow = c.scatter ? 2 : count > 4 ? (count + 1) / 2 : count;
+        int perRow = c.layout == 0 ? 2 : count > 4 ? (count + 1) / 2 : count;
         int rows = (count + perRow - 1) / perRow;
         for (int start = 0, row = 0; start < count; start += perRow, row++) {
             int end = Math.min(count, start + perRow);
             float x = space / 2f;
             for (int i = start; i < end; i++) x -= (font.getWidth(LyricsStyle.text(line.words[i])) + space) / 2f;
-            float shift = c.scatter ? random.nextFloat() * 40f - 20f : 0f;
-            float size = c.scatter ? 0.75f + random.nextFloat() * 0.65f : 1f;
-            float tilt = c.scatter ? random.nextFloat() * 16f - 8f : 0f;
-            float y = (row - (rows - 1) / 2f) * (c.scatter ? 17f : 13f);
+            float shift = c.layout == 0 ? random.nextFloat() * 40f - 20f : 0f;
+            float size = c.layout == 0 ? 0.75f + random.nextFloat() * 0.65f : 1f;
+            float tilt = c.layout == 0 ? random.nextFloat() * 16f - 8f : 0f;
+            float y = (row - (rows - 1) / 2f) * (c.layout == 0 ? 17f : 13f);
             matrices.push();
             matrices.translate(shift, y, 0f);
             matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(tilt));
@@ -120,7 +146,7 @@ public class WorldLyrics {
             for (int i = start; i < Math.min(end, shown); i++) {
                 Text word = LyricsStyle.text(line.words[i]);
                 float in = MathHelper.clamp((now - line.born - i * line.speakTime / count) / 220f, 0f, 1f);
-                float bump = c.scatter ? (i % 2 == 0 ? -3f : 4f) : 0f;
+                float bump = c.layout == 0 ? (i % 2 == 0 ? -3f : 4f) : 0f;
                 matrices.push();
                 matrices.translate(0f, bump + (1f - in) * 5f, 0f);
                 word(ctx, font, matrices, word, x, i == shown - 1 && line.died == 0 ? accent : main,
@@ -131,6 +157,26 @@ public class WorldLyrics {
             matrices.pop();
         }
         matrices.pop();
+    }
+
+    /** Jaka czesc drogi od oka do napisu jest wolna od blokow (1 = cala). */
+    private static double fit(MinecraftClient mc, Line line, Vec3d eye, Vec3d offset, float halfWidth, float halfHeight) {
+        Vector3f across = line.facing.transform(new Vector3f(1f, 0f, 0f));
+        Vector3f up = line.facing.transform(new Vector3f(0f, 1f, 0f));
+        double near = 1.0;
+        for (int i = -2; i <= 2; i++) {
+            for (int j = -1; j <= 1; j++) {
+                Vec3d point = offset.add(across.x * halfWidth * i / 2 + up.x * halfHeight * j,
+                        across.y * halfWidth * i / 2 + up.y * halfHeight * j,
+                        across.z * halfWidth * i / 2 + up.z * halfHeight * j);
+                HitResult hit = mc.world.raycast(new RaycastContext(eye, eye.add(point),
+                        RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, mc.player));
+                if (hit.getType() != HitResult.Type.MISS) {
+                    near = Math.min(near, hit.getPos().distanceTo(eye) / point.length() * 0.9);
+                }
+            }
+        }
+        return Math.max(near, 0.6 / Math.max(0.6, offset.length()));
     }
 
     private static void word(WorldRenderContext ctx, TextRenderer font, MatrixStack matrices,

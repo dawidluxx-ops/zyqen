@@ -41,6 +41,10 @@ public class Config {
 
     public boolean barLyrics = true;
 
+    public boolean knifeBlack = true, knifeGlow = true;
+
+    public int barText = 0, layout = 0;
+
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("zyqen-visuals.json");
 
     public static Config load() {

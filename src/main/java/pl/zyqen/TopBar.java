@@ -16,9 +16,9 @@ public class TopBar {
         if (!c.bar || mc.options.hudHidden) return;
         // w pasku: linijka piosenki, w przerwie tytul, bez muzyki nazwa
         String label = "ZyQen Visuals";
-        if (c.barLyrics && c.lyrics && !Lyrics.song().isEmpty()) {
+        if (c.barText != 2 && c.lyrics && !Lyrics.song().isEmpty()) {
             String[] now = Lyrics.current(c.lyricsOffset);
-            label = now == null || now[0].isBlank() ? Lyrics.song() : now[0];
+            label = c.barText == 1 || now == null || now[0].isBlank() ? Lyrics.song() : now[0];
         }
         Text name = LyricsStyle.text(label, 1);
         for (int end = label.length() - 1; end > 0 && mc.textRenderer.getWidth(name) > 220; end--) {
