@@ -15,9 +15,9 @@ import org.lwjgl.glfw.GLFW;
 
 /** Wlasne GUI: polprzezroczyste, z zaokraglonymi rogami i dzwiekiem klikania. */
 public class MenuScreen extends Screen {
-    private static final String[] TABS = {"Niebo", "Napisy", "Kolory", "Aura", "Smuga", "Dźwięki", "Czcionki"};
+    private static final String[] TABS = {"Niebo", "Napisy", "Kolory", "Aura", "Smuga", "Dźwięki", "Czcionki", "Pasek", "Nóż"};
     private static final String[] HINTS = {"Wybierz wygląd nieba", "Tekst piosenki ze Spotify", "Koło kolorów",
-            "Linie po uderzeniu i wokół ciebie", "Ślad za tobą, widoczny w F5", "Dźwięk uderzenia", "Czcionka napisów"};
+            "Linie po uderzeniu i wokół ciebie", "Ślad za tobą, widoczny w F5", "Dźwięk uderzenia", "Czcionka napisów", "Plakietka u góry ekranu", "Nóż 3D zamiast miecza (klawisz R: oglądaj)"};
     private static final String[] TARGETS = {"Smuga", "Aura", "Niebo", "Napisy", "Akcent"};
     private static final float[] SWATCHES = {0f, 0.08f, 0.15f, 0.33f, 0.5f, 0.6f, 0.76f, 0.9f};
     private static final int W = 400, H = 256, R = 62;
@@ -59,7 +59,7 @@ public class MenuScreen extends Screen {
         text(ctx, "Visuals", px + 14, py + 25, 0xFFFFFFFF);
 
         for (int i = 0; i < TABS.length; i++) {
-            int y = py + 46 + i * 25;
+            int y = py + 40 + i * 23;
             boolean hover = over(px + 11, y, 82, 21);
             if (i == tab) {
                 round(ctx, px + 11, y, 82, 21, 7, 0xC07B3FD0);
@@ -81,6 +81,19 @@ public class MenuScreen extends Screen {
             case 3 -> lines(ctx);
             case 4 -> trail(ctx);
             case 6 -> fonts(ctx);
+            case 8 -> {
+                c.knife = toggle(ctx, "Nóż zamiast miecza", c.knife);
+                if (choice(ctx, "Model", Knife.TYPES[Math.floorMod(c.knifeType, 2)])) c.knifeType = 1 - Math.floorMod(c.knifeType, 2);
+                if (choice(ctx, "Skin", Knife.SKINS[Math.floorMod(c.knifeSkin, 4)])) c.knifeSkin = Math.floorMod(c.knifeSkin + 1, 4);
+                slider(ctx, "Wielkość", c.knifeSize, 0.5f, 2, v -> c.knifeSize = v);
+                slider(ctx, "W prawo", c.knifeX, 0, 1, v -> c.knifeX = v);
+                slider(ctx, "W górę", c.knifeY, -0.8f, 0.2f, v -> c.knifeY = v);
+            }
+            case 7 -> {
+                c.bar = toggle(ctx, "Pasek u góry", c.bar);
+                c.barLyrics = toggle(ctx, "Tekst piosenki w pasku", c.barLyrics);
+                slider(ctx, "Wielkość", c.barSize, 0.6f, 2.5f, v -> c.barSize = v);
+            }
             default -> sounds(ctx);
         }
     }
@@ -156,18 +169,13 @@ public class MenuScreen extends Screen {
         round(ctx, px + 118, row + 29, 260, 2, 1, 0x50FFFFFF);
         round(ctx, px + 118, row + 29, Math.max(2, (int) (260 * Lyrics.progress())), 2, 1, 0xFFC08CFF);
         row += 39;
-        if (button(ctx, txt("Neon: " + (c.neon ? "tak" : "nie")), px + 110, row, 66, 19, c.neon)) c.neon = !c.neon;
-        if (button(ctx, txt("Cień: " + (c.shadow ? "tak" : "nie")), px + 179, row, 66, 19, c.shadow)) c.shadow = !c.shadow;
-        if (button(ctx, txt(c.lyricsWorld ? "W świecie" : "Na ekranie"), px + 248, row, 68, 19, false)) {
-            c.lyricsWorld = !c.lyricsWorld;
-        }
-        if (!c.lyricsWorld && button(ctx, txt("Miejsce " + (c.lyricsPlace + 1)), px + 319, row, 68, 19, false)) {
-            c.lyricsPlace = Math.floorMod(c.lyricsPlace + 1, LyricsHud.PLACES.length);
-        }
+        if (button(ctx, txt("Neon: " + (c.neon ? "tak" : "nie")), px + 110, row, 89, 19, c.neon)) c.neon = !c.neon;
+        if (button(ctx, txt("Cień: " + (c.shadow ? "tak" : "nie")), px + 203, row, 89, 19, c.shadow)) c.shadow = !c.shadow;
+        if (button(ctx, txt(c.scatter ? "Rozrzucone" : "Równe"), px + 296, row, 89, 19, c.scatter)) c.scatter = !c.scatter;
         row += 24;
         slider(ctx, "Rozmiar", c.lyricsSize, 0.8f, 5, v -> c.lyricsSize = v);
         slider(ctx, "Odległość", c.lyricsDistance, 2.5f, 40, v -> c.lyricsDistance = v);
-        slider(ctx, "Wysokość (na niebo)", c.lyricsHeight, 0, 30, v -> c.lyricsHeight = v);
+        slider(ctx, "Kąt w górę (90 = niebo)", c.lyricsAngle, 0, 90, v -> c.lyricsAngle = v);
         slider(ctx, "Synchronizacja (s)", c.lyricsOffset, -3, 3, v -> c.lyricsOffset = v);
     }
 

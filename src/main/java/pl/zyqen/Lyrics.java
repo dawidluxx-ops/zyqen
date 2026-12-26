@@ -142,6 +142,10 @@ public class Lyrics {
         return status;
     }
 
+    public static boolean playing() {
+        return playing && !song.isEmpty();
+    }
+
     public static String song() {
         return song;
     }

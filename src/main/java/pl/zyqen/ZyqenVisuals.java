@@ -41,12 +41,18 @@ public class ZyqenVisuals implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         config = Config.load();
+        KeyBinding.Category category = KeyBinding.Category.create(Identifier.of("zyqenvisuals", "main"));
         KeyBinding open = KeyBindingHelper.registerKeyBinding(new KeyBinding("Zyqen Visuals - menu", 344,
-                KeyBinding.Category.create(Identifier.of("zyqenvisuals", "main"))));
+                category));
+        KeyBinding inspect = KeyBindingHelper.registerKeyBinding(new KeyBinding("Zyqen Visuals - obejrzyj nóż", 82,
+                category));
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (inspect.wasPressed()) Knife.inspect();
+        });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (open.wasPressed()) client.setScreen(new MenuScreen());
         });
-        HudElementRegistry.addLast(Identifier.of("zyqenvisuals", "lyrics"), (ctx, tick) -> LyricsHud.render(ctx));
+        HudElementRegistry.addLast(Identifier.of("zyqenvisuals", "topbar"), (ctx, tick) -> TopBar.render(ctx));
         if (config.lyrics) Lyrics.start();
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> Lyrics.stop());
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {

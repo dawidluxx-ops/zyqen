@@ -7,10 +7,14 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import net.minecraft.client.render.RenderLayers;
+import net.minecraft.util.math.RotationAxis;
 
 /** Tekst zawieszony w swiecie: linijka pojawia sie przed graczem i zostaje w miejscu. */
 public class WorldLyrics {
@@ -18,18 +22,20 @@ public class WorldLyrics {
     private static final List<Line> SHOWN = new ArrayList<>();
     private static Object world;
     private static String lastKey = "";
+    private static float side = -1f;
 
     private static class Line {
         String[] words;
         Vec3d pos;
         Quaternionf facing;
-        long born, died, speakTime;
+        long born, died, speakTime, seed;
+        float side;
     }
 
     public static void render(WorldRenderContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
         Config c = ZyqenVisuals.config;
-        if (!c.lyrics || !c.lyricsWorld || mc.player == null || mc.world != world) {
+        if (!c.lyrics || mc.player == null || mc.world != world) {
             SHOWN.clear();
             lastKey = "";
             world = mc.world;
@@ -45,7 +51,7 @@ public class WorldLyrics {
             }
             if (!frame.text().isBlank()) SHOWN.add(spawn(ctx, mc, frame, now));
         }
-        SHOWN.removeIf(l -> l.died != 0 && now - l.died > 1500);
+        SHOWN.removeIf(l -> l.died != 0 && now - l.died > 900);
         while (SHOWN.size() > 2) SHOWN.remove(0);
         for (Line line : SHOWN) draw(ctx, mc, c, line, now);
     }
@@ -53,14 +59,19 @@ public class WorldLyrics {
     private static Line spawn(WorldRenderContext ctx, MinecraftClient mc, Lyrics.Frame frame, long now) {
         Line line = new Line();
         line.words = frame.text().split("\\s+");
-        // losowy kat przed graczem i losowa wysokosc
-        double yaw = Math.toRadians(mc.player.getYaw() + RANDOM.nextFloat() * 20 - 10);
-        double distance = ZyqenVisuals.config.lyricsDistance;
-        line.pos = mc.player.getEyePos().add(-Math.sin(yaw) * distance,
-                ZyqenVisuals.config.lyricsHeight + RANDOM.nextFloat() * 0.5, Math.cos(yaw) * distance);
-        // pochylone w dol, zeby z gory tez byly czytelne
-        line.facing = new Quaternionf().rotationY((float) (Math.PI - yaw))
-                .rotateX((float) Math.atan2(ZyqenVisuals.config.lyricsHeight, distance));
+        // raz po lewej, raz po prawej, zeby linijki na siebie nie nachodzily
+        side = -side;
+        line.side = side;
+        line.seed = RANDOM.nextLong();
+        float distance = ZyqenVisuals.config.lyricsDistance;
+        double yaw = Math.toRadians(mc.player.getYaw());
+        double up = Math.toRadians(ZyqenVisuals.config.lyricsAngle);
+        line.facing = new Quaternionf().rotationY((float) (Math.PI - yaw)).rotateX((float) up);
+        Vector3f across = line.facing.transform(new Vector3f(side * distance * 0.38f, side * distance * 0.04f, 0f));
+        line.pos = mc.player.getEyePos().add(
+                -Math.sin(yaw) * Math.cos(up) * distance + across.x,
+                Math.sin(up) * distance + across.y,
+                Math.cos(yaw) * Math.cos(up) * distance + across.z);
         line.born = now;
         // tekst ma czas tylko dla calych linijek, wiec tempo slow jest szacowane
         line.speakTime = Math.max(300, Math.min((long) (frame.length() * 0.85), line.words.length * 420L));
@@ -68,7 +79,7 @@ public class WorldLyrics {
     }
 
     private static void draw(WorldRenderContext ctx, MinecraftClient mc, Config c, Line line, long now) {
-        float fade = line.died == 0 ? 1f : MathHelper.clamp(1f - (now - line.died) / 1500f, 0f, 1f);
+        float fade = line.died == 0 ? 1f : MathHelper.clamp(1f - (now - line.died) / 900f, 0f, 1f);
         int alpha = (int) (255 * fade * Math.min(1f, (now - line.born) / 200f));
         if (alpha < 16) return;
 
@@ -89,22 +100,35 @@ public class WorldLyrics {
         int main = MathHelper.hsvToRgb(c.textHue % 1.0f, c.textSat, c.textVal);
         int accent = MathHelper.hsvToRgb(c.accentHue % 1.0f, c.accentSat, c.accentVal);
         int count = line.words.length;
-        int perRow = count > 4 ? (count + 1) / 2 : count;
         float space = font.getWidth(LyricsStyle.text(" "));
+        Random random = new Random(line.seed);
+        // uklad rozrzucony: po dwa slowa w rzedzie, raz wyzej, raz nizej, rozne wielkosci
+        int perRow = c.scatter ? 2 : count > 4 ? (count + 1) / 2 : count;
+        int rows = (count + perRow - 1) / perRow;
         for (int start = 0, row = 0; start < count; start += perRow, row++) {
             int end = Math.min(count, start + perRow);
             float x = space / 2f;
             for (int i = start; i < end; i++) x -= (font.getWidth(LyricsStyle.text(line.words[i])) + space) / 2f;
+            float shift = c.scatter ? random.nextFloat() * 40f - 20f : 0f;
+            float size = c.scatter ? 0.75f + random.nextFloat() * 0.65f : 1f;
+            float tilt = c.scatter ? random.nextFloat() * 16f - 8f : 0f;
+            float y = (row - (rows - 1) / 2f) * (c.scatter ? 17f : 13f);
+            matrices.push();
+            matrices.translate(shift, y, 0f);
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(tilt));
+            matrices.scale(size, size, 1f);
             for (int i = start; i < Math.min(end, shown); i++) {
                 Text word = LyricsStyle.text(line.words[i]);
                 float in = MathHelper.clamp((now - line.born - i * line.speakTime / count) / 220f, 0f, 1f);
+                float bump = c.scatter ? (i % 2 == 0 ? -3f : 4f) : 0f;
                 matrices.push();
-                matrices.translate(0f, row * 13f + (1f - in) * 5f, 0f);
+                matrices.translate(0f, bump + (1f - in) * 5f, 0f);
                 word(ctx, font, matrices, word, x, i == shown - 1 && line.died == 0 ? accent : main,
                         (int) (alpha * in), c.neon);
                 matrices.pop();
                 x += font.getWidth(word) + space;
             }
+            matrices.pop();
         }
         matrices.pop();
     }
@@ -112,19 +136,13 @@ public class WorldLyrics {
     private static void word(WorldRenderContext ctx, TextRenderer font, MatrixStack matrices,
                              Text text, float x, int rgb, int alpha, boolean neon) {
         if (neon) {
-            // poswiata: kilka coraz blizszych i mocniejszych kopii dookola liter
-            float[] radius = {2.2f, 1.2f};
-            float[] strength = {0.14f, 0.32f};
-            for (int ring = 0; ring < 2; ring++) {
-                matrices.push();
-                matrices.translate(0f, 0f, ring * 0.15f);
-                for (int k = 0; k < 8; k++) {
-                    double a = k * Math.PI / 4;
-                    print(ctx, font, matrices, text, x + (float) Math.cos(a) * radius[ring],
-                            (float) Math.sin(a) * radius[ring], (int) (alpha * strength[ring]) << 24 | rgb, false);
-                }
-                matrices.pop();
-            }
+            float half = font.getWidth(text) / 2f;
+            // lekkie migotanie jak przy pochodni
+            float flicker = 0.93f + 0.07f * (float) Math.sin(System.currentTimeMillis() / 130.0 + x);
+            float strength = alpha * flicker;
+            VertexConsumer buffer = ctx.consumers().getBuffer(RenderLayers.debugQuads());
+            Glow.draw(buffer, matrices.peek().getPositionMatrix(), x + half, 0f, half + 16f, 17f, rgb, strength * 0.34f);
+            Glow.draw(buffer, matrices.peek().getPositionMatrix(), x + half, 0f, half + 5f, 9f, rgb, strength * 0.42f);
             rgb = LyricsStyle.brighten(rgb);
         }
         matrices.push();

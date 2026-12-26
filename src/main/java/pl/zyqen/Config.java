@@ -32,6 +32,15 @@ public class Config {
     public boolean shadow = true;
     public float lyricsHeight = 0.6f;
 
+    public boolean bar = true, scatter = true;
+    public float barSize = 1.0f, lyricsAngle = 10.0f;
+
+    public boolean knife = true;
+    public int knifeType = 0, knifeSkin = 0;
+    public float knifeX = 0.5f, knifeY = -0.35f, knifeSize = 1.0f;
+
+    public boolean barLyrics = true;
+
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("zyqen-visuals.json");
 
     public static Config load() {
