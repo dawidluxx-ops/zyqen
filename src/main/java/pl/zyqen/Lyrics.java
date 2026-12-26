@@ -31,7 +31,7 @@ public class Lyrics {
     private static volatile String song = "";
     private static volatile String status = "Wyłączone";
     private static volatile TreeMap<Long, String> lines = new TreeMap<>();
-    private static volatile long position, received;
+    private static volatile long position, received, duration;
     private static volatile boolean playing;
 
     public static synchronized void start() {
@@ -81,6 +81,7 @@ public class Lyrics {
                 }
                 String key = parts[0] + " - " + parts[1];
                 position = Long.parseLong(parts[2]);
+                duration = Long.parseLong(parts[3]);
                 received = System.currentTimeMillis();
                 playing = parts[4].equals("1");
                 if (!key.equals(song)) {
@@ -143,6 +144,12 @@ public class Lyrics {
 
     public static String song() {
         return song;
+    }
+
+    public static float progress() {
+        if (duration <= 0 || song.isEmpty()) return 0;
+        long now = position + (playing ? System.currentTimeMillis() - received : 0);
+        return Math.max(0f, Math.min(1f, (float) now / duration));
     }
 
     public record Frame(String key, String text, long length) {}

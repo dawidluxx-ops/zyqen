@@ -57,6 +57,7 @@ public class ZyqenVisuals implements ClientModInitializer {
             }
             return ActionResult.PASS;
         });
+        WorldRenderEvents.AFTER_ENTITIES.register(SkyDome::render);
         WorldRenderEvents.AFTER_ENTITIES.register(ZyqenVisuals::render);
         WorldRenderEvents.AFTER_ENTITIES.register(ZyqenVisuals::renderTrail);
         WorldRenderEvents.AFTER_ENTITIES.register(WorldLyrics::render);

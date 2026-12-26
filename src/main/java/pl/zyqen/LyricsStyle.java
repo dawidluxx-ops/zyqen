@@ -7,12 +7,16 @@ import net.minecraft.util.Identifier;
 
 /** Czcionka napisow w wybranej grubosci i rozjasnianie dla neonu. */
 public class LyricsStyle {
-    private static final String[] FONTS = {"light", "ui", "bold", "bold"};
+    public static final String[] NAMES = {"Cienka", "Poppins", "Gruba", "Pacifico", "Bebas", "Lobster"};
+    private static final String[] FONTS = {"light", "ui", "bold", "pacifico", "bebas", "lobster"};
 
     public static Text text(String s) {
-        String font = FONTS[Math.floorMod(ZyqenVisuals.config.lyricsWeight, FONTS.length)];
-        return Text.literal(s).setStyle(Style.EMPTY.withFont(
-                new StyleSpriteSource.Font(Identifier.of("zyqenvisuals", font))));
+        return text(s, ZyqenVisuals.config.lyricsFont);
+    }
+
+    public static Text text(String s, int font) {
+        return Text.literal(s).setStyle(Style.EMPTY.withFont(new StyleSpriteSource.Font(
+                Identifier.of("zyqenvisuals", FONTS[Math.floorMod(font, FONTS.length)]))));
     }
 
     /** Srodek neonowej litery jest prawie bialy. */
