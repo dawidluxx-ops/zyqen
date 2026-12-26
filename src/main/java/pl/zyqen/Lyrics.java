@@ -145,6 +145,19 @@ public class Lyrics {
         return song;
     }
 
+    public record Frame(String key, String text, long length) {}
+
+    /** Aktualna linijka z jej dlugoscia; null, gdy nic nie leci. */
+    public static Frame frame(float offsetSeconds) {
+        TreeMap<Long, String> map = lines;
+        if (map.isEmpty() || !playing) return null;
+        long now = position + System.currentTimeMillis() - received + (long) (offsetSeconds * 1000);
+        Map.Entry<Long, String> line = map.floorEntry(now);
+        if (line == null) return null;
+        Long next = map.higherKey(line.getKey());
+        return new Frame(song + "@" + line.getKey(), line.getValue(), next == null ? 4000 : next - line.getKey());
+    }
+
     /** {aktualna linijka, nastepna} albo null, gdy nie ma czego pokazac. */
     public static String[] current(float offsetSeconds) {
         TreeMap<Long, String> map = lines;

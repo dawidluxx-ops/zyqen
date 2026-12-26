@@ -13,8 +13,8 @@ import org.lwjgl.glfw.GLFW;
 /** Wlasne GUI: wszystko rysowane recznie, mysz czytana co klatke. */
 public class MenuScreen extends Screen {
     private static final String[] TABS = {"Dźwięki", "Kolory", "Linie", "Smuga", "Niebo", "Tekst"};
-    private static final String[] TARGETS = {"SMUGA", "HITY", "NIEBO", "TEKST"};
-    private static final int W = 380, H = 220, R = 68;
+    private static final String[] TARGETS = {"SMUGA", "HITY", "NIEBO", "TEKST", "AKCENT"};
+    private static final int W = 380, H = 262, R = 68;
     private static int tab, colorTarget;
     private static final Style FONT = Style.EMPTY.withFont(
             new StyleSpriteSource.Font(Identifier.of("zyqenvisuals", "ui")));
@@ -133,7 +133,9 @@ public class MenuScreen extends Screen {
             if (on) Lyrics.start();
             else Lyrics.stop();
         }
-        if (choice(ctx, "Miejsce", LyricsHud.PLACES[Math.floorMod(c.lyricsPlace, 9)])) {
+        if (choice(ctx, "Tryb", c.lyricsWorld ? "W świecie" : "Na ekranie")) c.lyricsWorld = !c.lyricsWorld;
+        c.neon = toggle(ctx, "Neon", c.neon);
+        if (choice(ctx, "Miejsce (ekran)", LyricsHud.PLACES[Math.floorMod(c.lyricsPlace, 9)])) {
             c.lyricsPlace = Math.floorMod(c.lyricsPlace + 1, 9);
         }
         if (choice(ctx, "Grubość", LyricsHud.WEIGHTS[Math.floorMod(c.lyricsWeight, 4)])) {
@@ -148,16 +150,16 @@ public class MenuScreen extends Screen {
 
     private void colors(DrawContext ctx) {
         for (int i = 0; i < TARGETS.length; i++) {
-            int x = px + 108 + i * 66;
-            boolean hover = over(x, py + 12, 60, 20);
-            ctx.drawCenteredTextWithShadow(textRenderer, txt(TARGETS[i]), x + 30, py + 18,
+            int x = px + 106 + i * 54;
+            boolean hover = over(x, py + 12, 52, 20);
+            ctx.drawCenteredTextWithShadow(textRenderer, txt(TARGETS[i]), x + 26, py + 18,
                     i == colorTarget || hover ? 0xFFFFFFFF : 0xFFCFA8DA);
-            if (i == colorTarget) ctx.fill(x + 10, py + 31, x + 50, py + 33, 0xFFFFFFFF);
+            if (i == colorTarget) ctx.fill(x + 8, py + 31, x + 44, py + 33, 0xFFFFFFFF);
             if (hover && clicked) colorTarget = i;
         }
-        float h = colorTarget == 0 ? c.trailHue : colorTarget == 1 ? c.hue : colorTarget == 2 ? c.skyHue : c.textHue;
-        float s = colorTarget == 0 ? c.trailSat : colorTarget == 1 ? c.saturation : colorTarget == 2 ? c.skySat : c.textSat;
-        float v = colorTarget == 0 ? c.trailVal : colorTarget == 1 ? c.brightness : colorTarget == 2 ? c.skyVal : c.textVal;
+        float h = colorTarget == 0 ? c.trailHue : colorTarget == 1 ? c.hue : colorTarget == 2 ? c.skyHue : colorTarget == 3 ? c.textHue : c.accentHue;
+        float s = colorTarget == 0 ? c.trailSat : colorTarget == 1 ? c.saturation : colorTarget == 2 ? c.skySat : colorTarget == 3 ? c.textSat : c.accentSat;
+        float v = colorTarget == 0 ? c.trailVal : colorTarget == 1 ? c.brightness : colorTarget == 2 ? c.skyVal : colorTarget == 3 ? c.textVal : c.accentVal;
 
         int cx = px + 188, cy = py + 125;
         for (int y = -R - 2; y <= R + 2; y++) {
@@ -206,8 +208,10 @@ public class MenuScreen extends Screen {
             c.hue = h; c.saturation = s; c.brightness = v;
         } else if (colorTarget == 2) {
             c.skyHue = h; c.skySat = s; c.skyVal = v;
-        } else {
+        } else if (colorTarget == 3) {
             c.textHue = h; c.textSat = s; c.textVal = v;
+        } else {
+            c.accentHue = h; c.accentSat = s; c.accentVal = v;
         }
     }
 

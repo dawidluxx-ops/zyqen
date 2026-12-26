@@ -59,6 +59,7 @@ public class ZyqenVisuals implements ClientModInitializer {
         });
         WorldRenderEvents.AFTER_ENTITIES.register(ZyqenVisuals::render);
         WorldRenderEvents.AFTER_ENTITIES.register(ZyqenVisuals::renderTrail);
+        WorldRenderEvents.AFTER_ENTITIES.register(WorldLyrics::render);
     }
 
     public static void playSound() {

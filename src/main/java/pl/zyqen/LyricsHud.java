@@ -21,7 +21,7 @@ public class LyricsHud {
     public static void render(DrawContext ctx) {
         Config c = ZyqenVisuals.config;
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (!c.lyrics || mc.options.hudHidden) return;
+        if (!c.lyrics || c.lyricsWorld || mc.options.hudHidden) return;
         String[] text = Lyrics.current(c.lyricsOffset);
         if (text == null) return;
 
@@ -47,7 +47,21 @@ public class LyricsHud {
         ctx.getMatrices().pushMatrix();
         ctx.getMatrices().translate(x, y);
         ctx.getMatrices().scale(size, size);
-        ctx.drawTextWithShadow(font, text, 0, 0, color);
+        if (c.neon) {
+            int glow = color & 0xFFFFFF;
+            for (int radius = 2; radius >= 1; radius--) {
+                int alpha = (color >>> 24) * (radius == 2 ? 14 : 32) / 100;
+                for (int k = 0; k < 8; k++) {
+                    double a = k * Math.PI / 4;
+                    ctx.getMatrices().pushMatrix();
+                    ctx.getMatrices().translate((float) Math.cos(a) * radius, (float) Math.sin(a) * radius);
+                    ctx.drawText(font, text, 0, 0, alpha << 24 | glow, false);
+                    ctx.getMatrices().popMatrix();
+                }
+            }
+            color = color & 0xFF000000 | LyricsStyle.brighten(glow);
+        }
+        ctx.drawText(font, text, 0, 0, color, !c.neon);
         if (extra) {
             ctx.getMatrices().translate(0.5f, 0f);
             ctx.drawTextWithShadow(font, text, 0, 0, color);

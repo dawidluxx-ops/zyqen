@@ -23,6 +23,9 @@ public class Config {
     public float textHue = 0.0f, textSat = 0.0f, textVal = 1.0f, lyricsSize = 1.5f, lyricsOffset = 0.0f;
     public int lyricsWeight = 1, lyricsPlace = 4;
 
+    public boolean lyricsWorld = true, neon = true;
+    public float accentHue = 0.47f, accentSat = 0.7f, accentVal = 1.0f;
+
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("zyqen-visuals.json");
 
     public static Config load() {
