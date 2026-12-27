@@ -12,12 +12,6 @@ import net.minecraft.util.Identifier;
 
 /** Model 3D noza z pliku: trojkaty z tekstura i gotowy obrys do obramowki. */
 public class KnifeModel {
-    private static final java.util.Map<String, KnifeModel> LOADED = new java.util.HashMap<>();
-
-    public static KnifeModel get(String name) {
-        return LOADED.computeIfAbsent(name, KnifeModel::new);
-    }
-
     private static final Map<String, KnifeModel> LOADED = new HashMap<>();
     private final Identifier texture;
     private float[] vertices = new float[0];  // x y z u v nx ny nz
