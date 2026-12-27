@@ -83,9 +83,8 @@ public class MenuScreen extends Screen {
             case 6 -> fonts(ctx);
             case 8 -> {
                 c.knife = toggle(ctx, "Nóż zamiast miecza", c.knife);
-                c.knifeGlow = toggle(ctx, "Poświata noża", c.knifeGlow);
+                c.knifeGlow = toggle(ctx, "Świecąca obramówka", c.knifeGlow);
                 if (choice(ctx, "Model", Knife.TYPES[Math.floorMod(c.knifeType, 2)])) c.knifeType = 1 - Math.floorMod(c.knifeType, 2);
-                if (choice(ctx, "Skin", Knife.SKINS[Math.floorMod(c.knifeSkin, Knife.SKINS.length)])) c.knifeSkin = Math.floorMod(c.knifeSkin + 1, Knife.SKINS.length);
                 slider(ctx, "Wielkość", c.knifeSize, 0.5f, 2, v -> c.knifeSize = v);
                 slider(ctx, "W prawo", c.knifeX, 0, 1, v -> c.knifeX = v);
                 slider(ctx, "W górę", c.knifeY, -0.8f, 0.2f, v -> c.knifeY = v);

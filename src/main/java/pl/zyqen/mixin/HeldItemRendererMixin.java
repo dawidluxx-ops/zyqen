@@ -32,13 +32,15 @@ public abstract class HeldItemRendererMixin {
         Config c = ZyqenVisuals.config;
         if (c == null || !c.knife || hand != Hand.MAIN_HAND || !item.isIn(ItemTags.SWORDS)) return;
         Arm arm = player.getMainArm();
+        float side = arm == Arm.RIGHT ? 1f : -1f;
         matrices.push();
+        Knife.begin(matrices, side, swingProgress);
         if (!player.isInvisible()) {
             matrices.push();
             renderArmHoldingItem(matrices, queue, light, equipProgress, swingProgress, arm);
             matrices.pop();
         }
-        Knife.render(matrices, queue, light, arm == Arm.RIGHT ? 1f : -1f, swingProgress, equipProgress);
+        Knife.render(matrices, queue, light, side, swingProgress, equipProgress);
         matrices.pop();
         ci.cancel();
     }
