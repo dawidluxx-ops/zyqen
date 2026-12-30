@@ -45,6 +45,9 @@ public class Config {
 
     public int barText = 0, layout = 0;
 
+    public boolean knifeMist = true;
+    public float handX = 0.4f, handY = -0.1f;
+
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("zyqen-visuals.json");
 
     public static Config load() {

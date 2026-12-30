@@ -84,10 +84,11 @@ public class MenuScreen extends Screen {
             case 8 -> {
                 c.knife = toggle(ctx, "Nóż zamiast miecza", c.knife);
                 c.knifeGlow = toggle(ctx, "Świecąca obramówka", c.knifeGlow);
+                c.knifeMist = toggle(ctx, "Mgła wokół ręki", c.knifeMist);
                 if (choice(ctx, "Model", Knife.TYPES[Math.floorMod(c.knifeType, 2)])) c.knifeType = 1 - Math.floorMod(c.knifeType, 2);
                 slider(ctx, "Wielkość", c.knifeSize, 0.5f, 2, v -> c.knifeSize = v);
-                slider(ctx, "W prawo", c.knifeX, 0, 1, v -> c.knifeX = v);
-                slider(ctx, "W górę", c.knifeY, -0.8f, 0.2f, v -> c.knifeY = v);
+                slider(ctx, "Ręka w prawo", c.handX, 0, 0.9f, v -> c.handX = v);
+                slider(ctx, "Ręka w górę", c.handY, -0.4f, 0.2f, v -> c.handY = v);
             }
             case 7 -> {
                 c.bar = toggle(ctx, "Pasek u góry", c.bar);
